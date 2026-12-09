@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFE CITY</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17232b;color:#fff;font-family:monospace;text-align:center}
+header{padding:15px;background:#263640}
+h1{color:#f2bd58;letter-spacing:4px}
+.stats{display:flex;justify-content:space-around;padding:12px;background:#344b56}
+.stat{font-size:12px}
+.stat b{display:block;color:#f2bd58;font-size:17px}
+.game{max-width:520px;margin:auto;padding:12px}
+.map{background:#7eae69;padding:8px;border:4px solid #506873;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.cell{aspect-ratio:1;background:#a4cd82;border:1px solid #6c995a;display:grid;place-items:center;font-size:27px;cursor:pointer}
+.cell.player{background:#f2bd58}
+button{background:#344b56;color:white;border:1px solid #71858a;padding:12px;border-radius:7px;font-family:monospace;cursor:pointer}
+.controls{display:grid;grid-template-columns:repeat(3,55px);gap:6px;justify-content:center;margin:15px}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.panel{background:#263640;padding:12px;border-radius:8px;margin:10px 0}
+p{font-size:12px;color:#c5d0d3}
+</style>
+</head>
+<body>
+
+<header>
+<h1>LIFE CITY</h1>
+<p>YOUR LIFE. YOUR CITY. YOUR STORY.</p>
+</header>
+
+<div class="stats">
+<div class="stat">💵<b id="money">$350</b>ARGENT</div>
+<div class="stat">⚡<b id="energy">100%</b>ÉNERGIE</div>
+<div class="stat">🍔<b id="hunger">100%</b>FAIM</div>
+<div class="stat">📅<b id="day">1</b>JOUR</div>
+</div>
+
+<div class="game">
+<div class="map">
+<h3 style="color:#17232b">BROOKSIDE</h3>
+<div class="grid" id="grid"></div>
+</div>
+
+<div class="panel">
+<h3 id="location">Downtown</h3>
+<p id="message">Bienvenue à Brookside !</p>
+</div>
+
+<h3>DÉPLACEMENTS</h3>
+<div class="controls">
+<span></span>
+<button onclick="move(0,-1)">▲</button>
+<span></span>
+<button onclick="move(-1,0)">◀</button>
+<button onclick="interact()">●</button>
+<button onclick="move(1,0)">▶</button>
+<span></span>
+<button onclick="move(0,1)">▼</button>
+</div>
+
+<h3>ACTIONS</h3>
+<div class="actions">
+<button onclick="work()">💼 Travailler</button>
+<button onclick="eat()">🍔 Manger ($20)</button>
+<button onclick="rest()">⚡ Repos</button>
+<button onclick="sleep()">🛏️ Dormir</button>
+<button onclick="visitPark()">🌳 Parc</button>
+<button onclick="socialize()">👥 Socialiser</button>
+</div>
+
+<div class="panel">
+<h3>STATUT DU PERSONNAGE</h3>
+<p id="status">Sans emploi · Brookside</p>
+</div>
+</div>
+
+<script>
+const places=[
+"🌳","🏠","🏠","🌳","🌳",
+"🌳","🏢","🌳","🏪","🌳",
+"🌳","🛣️","🧍","🛣️","☕",
+"🏠","🌳","🌳","🏬","🌳",
+"🌳","🌳","🏞️","🌳","🏠"
+];
+
+let player=12;
+let money=350;
+let energy=100;
+let hunger=100;
+let day=1;
+let employed=false;
+let mood=100;
+
+const grid=document.getElementById("grid");
+
+function draw(){
+ grid.innerHTML="";
+ places.forEach((place,i)=>{
+  const cell=document.createElement("div");
+  cell.className="cell"+(i===player?" player":"");
+  cell.textContent=i===player?"🧍":place;
+  cell.onclick=()=>{player=i;draw();update();};
+  grid.appendChild(cell);
+ });
+}
+
+function update(){
+ document.getElementById("money").textContent="$"+money;
+ document.getElementById("energy").textContent=energy+"%";
+ document.getElementById("hunger").textContent=hunger+"%";
+ document.getElementById("day").textContent=day;
+ document.getElementById("status").textContent=
+ (employed?"Employé":"Sans emploi")+" · Moral "+mood+"%";
+ draw();
+}
+
+function message(text){
+ document.getElementById("message").textContent=text;
+}
+
+function move(dx,dy){
+ let x=player%5;
+ let y=Math.floor(player/5);
+ let nx=x+dx;
+ let ny=y+dy;
+
+ if(nx<0||nx>4||ny<0||ny>4)return;
+ if(energy<2){message("Tu es trop fatigué !");return;}
+
+ player=ny*5+nx;
+ energy=Math.max(0,energy-2);
+ hunger=Math.max(0,hunger-1);
+
+ message("Tu explores Brookside.");
+ update();
+}
+
+function interact(){
+ const p=places[player];
+
+ if(p==="🏠")message("Tu es près d'une maison.");
+ else if(p==="🏪")message("Bienvenue au magasin !");
+ else if(p==="☕")message("Bienvenue au Café Pixel !");
+ else if(p==="🏞️")message("Tu profites du parc.");
+ else if(p==="🏢")message("Bureau d'emploi de Brookside.");
+ else message("Tu explores la ville.");
+}
+
+function work(){
+ if(!employed){
+  employed=true;
+  message("Tu as obtenu un emploi !");
+  update();
+  return;
+ }
+
+ if(energy<20){message("Pas assez d'énergie.");return;}
+
+ money+=65;
+ energy-=20;
+ hunger=Math.max(0,hunger-10);
+ message("Travail terminé : +65$ !");
+ update();
+}
+
+function eat(){
+ if(money<20){message("Pas assez d'argent.");return;}
+ money-=20;
+ hunger=Math.min(100,hunger+30);
+ message("Tu as mangé.");
+ update();
+}
+
+function rest(){
+ energy=Math.min(100,energy+25);
+ mood=Math.min(100,mood+5);
+ message("Tu récupères de l'énergie.");
+ update();
+}
+
+function sleep(){
+ day++;
+ energy=100;
+ hunger=Math.max(0,hunger-15);
+ message("Nouvelle journée à Brookside !");
+ update();
+}
+
+function visitPark(){
+ mood=Math.min(100,mood+15);
+ energy=Math.max(0,energy-3);
+ message("Une promenade au parc te fait du bien.");
+ update();
+}
+
+function socialize(){
+ mood=Math.min(100,mood+12);
+ message("Tu rencontres des habitants de Brookside.");
+ update();
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp"||e.key==="z")move(0,-1);
+ if(e.key==="ArrowDown"||e.key==="s")move(0,1);
+ if(e.key==="ArrowLeft"||e.key==="q")move(-1,0);
+ if(e.key==="ArrowRight"||e.key==="d")move(1,0);
+});
+
+draw();
+update();
+</script>
+</body>
+</html>
